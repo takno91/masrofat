@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c1f2e">
+<title>اعرف فلوسك راحت فين</title>
+<link rel="stylesheet" href="app.css">
+<script src="chart.umd.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+
+
+</head>
+<body class="text-navy min-h-screen pb-24">
+
+<header class="sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-navy/10">
+ <div class="max-w-lg mx-auto px-4 py-3 flex items-center justify-between">
+  <div>
+   <h1 class="text-xl font-black leading-tight">اعرف فلوسك <span class="text-turquoise">راحت فين</span></h1>
+   <p class="text-[11px] font-semibold text-navy/60">مدير المصروفات الشخصية</p>
+  </div>
+  <div class="flex items-center bg-navy text-white rounded-2xl p-1">
+   <button onclick="changeMonth(-1)" class="p-2 rounded-xl" aria-label="الشهر السابق">›</button>
+   <span id="monthLabel" class="px-2 text-xs font-bold min-w-[90px] text-center"></span>
+   <button onclick="changeMonth(1)" class="p-2 rounded-xl" aria-label="الشهر التالي">‹</button>
+  </div>
+ </div>
+</header>
+
+<main class="max-w-lg mx-auto px-3 pt-4 space-y-4">
+
+ <section id="view-home" class="space-y-4">
+  <div class="bg-navy text-white rounded-3xl p-4 shadow-xl">
+   <div class="flex items-center justify-between mb-3">
+    <div>
+     <span class="text-xs text-white/70 font-semibold block">الدخل الشهري (الميزانية)</span>
+     <div class="flex items-baseline gap-1.5"><span id="dIncome" class="text-2xl font-black">0</span><span class="cur text-xs font-bold text-turquoise"></span></div>
+    </div>
+    <button onclick="openModal('incomeModal');fillIncome()" class="bg-white/10 text-xs font-bold px-3.5 py-2 rounded-2xl border border-white/10">✏️ تعديل الدخل</button>
+   </div>
+   <div class="grid grid-cols-3 gap-2 mb-4">
+    <div class="bg-navy-light rounded-2xl p-2.5 text-center"><span class="text-[11px] text-white/60 block">المصروفات</span><span id="dExp" class="font-black text-peach block">0</span></div>
+    <div class="bg-navy-light rounded-2xl p-2.5 text-center"><span class="text-[11px] text-white/60 block">الادخار</span><span id="dSav" class="font-black text-turquoise block">0</span></div>
+    <div class="bg-navy-light rounded-2xl p-2.5 text-center"><span class="text-[11px] text-white/60 block">المتبقي</span><span id="dRem" class="font-black block">0</span></div>
+   </div>
+   <div class="flex justify-between text-[11px] font-bold mb-1.5"><span id="pStatus"></span><span id="pPct">0%</span></div>
+   <div class="w-full h-3 bg-white/10 rounded-full overflow-hidden p-0.5"><div id="pBar" class="h-full rounded-full transition-all duration-500" style="width:0"></div></div>
+   <p id="alertBox" class="hidden mt-2 text-[11px] font-bold text-center py-1 px-2 rounded-xl bg-red-500/20 text-red-200 border border-red-400/30"></p>
+  </div>
+  <div class="flex items-center justify-between px-1">
+   <p class="text-xs font-bold text-navy/70">اضغط على أي أيقونة لإضافة مصروف 👇</p>
+   <span id="countBadge" class="text-[11px] font-bold bg-navy/10 px-2 py-0.5 rounded-full">0 عملية</span>
+  </div>
+  <div id="cats" class="space-y-3"></div>
+ </section>
+
+ <section id="view-reports" class="hidden space-y-4">
+  <div class="bg-white rounded-3xl p-4 shadow-md">
+   <h2 class="font-black mb-1">تحليل المصروفات والادخار</h2>
+   <p class="text-xs text-navy/60 mb-4">توزيع فلوسك على الأقسام هذا الشهر</p>
+   <div class="relative w-full max-w-[260px] mx-auto aspect-square mb-4"><canvas id="chart"></canvas></div>
+   <div id="breakdown" class="grid grid-cols-2 gap-2.5"></div>
+  </div>
+  <div class="bg-navy text-white rounded-3xl p-4 flex items-center justify-between">
+   <div><span class="text-xs text-turquoise font-bold block">أكثر فئة صرفت فيها</span><h3 id="topName" class="text-lg font-black"></h3><p id="topSub" class="text-xs text-white/60"></p></div>
+   <div><span id="topAmt" class="text-xl font-black text-peach block">0</span><span class="cur text-[11px] text-white/70"></span></div>
+  </div>
+ </section>
+
+ <section id="view-history" class="hidden space-y-3">
+  <div class="bg-white rounded-3xl p-3 space-y-2.5">
+   <input id="search" oninput="renderHistory()" placeholder="ابحث بالملاحظة أو اسم الفئة..." class="w-full bg-cream border border-navy/10 rounded-2xl py-2.5 px-3 text-sm font-semibold focus:outline-none focus:border-turquoise">
+   <div id="pills" class="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar"></div>
+  </div>
+  <div id="history" class="space-y-2"></div>
+ </section>
+
+ <section id="view-settings" class="hidden space-y-3">
+  <div class="bg-white rounded-3xl p-4 space-y-4">
+   <h2 class="font-black border-b border-navy/10 pb-2">الإعدادات</h2>
+   <div class="flex items-center justify-between">
+    <div><span class="font-bold text-sm block">العملة</span><span class="text-xs text-navy/50">تظهر بجانب كل الأرقام</span></div>
+    <select id="currSel" onchange="setCurrency(this.value)" class="bg-cream border border-navy/15 rounded-xl px-3 py-2 text-sm font-bold">
+     <option value="ج.م">جنيه مصري</option><option value="ر.س">ريال سعودي</option><option value="د.إ">درهم إماراتي</option><option value="د.ك">دينار كويتي</option><option value="$">دولار</option>
+    </select>
+   </div>
+   <button onclick="exportCSV()" class="w-full text-right bg-turquoise/15 p-3.5 rounded-2xl border border-turquoise/30"><span class="font-bold text-sm block">📥 تصدير البيانات (Excel / CSV)</span><span class="text-xs text-navy/60">تحميل سجل الشهر الحالي</span></button>
+   <button onclick="openModal('resetModal')" class="w-full text-right bg-red-50 text-red-700 p-3.5 rounded-2xl border border-red-200"><span class="font-bold text-sm block">🗑️ تصفير بيانات هذا الشهر</span><span class="text-xs text-red-500">حذف كل معاملات الشهر نهائياً</span></button>
+  </div>
+  <p class="bg-navy/5 rounded-2xl p-3 text-center text-xs font-semibold text-navy/60">💾 بياناتك محفوظة على جهازك داخل المتصفح.</p>
+ </section>
+</main>
+
+<nav class="fixed bottom-0 inset-x-0 bg-navy text-white z-40 rounded-t-3xl" style="padding-bottom:env(safe-area-inset-bottom,0)">
+ <div class="max-w-lg mx-auto grid grid-cols-4 px-2 py-2">
+  <button onclick="switchTab('home')" id="tab-home" class="flex flex-col items-center py-1.5"><span class="text-xl">🏠</span><span class="text-[11px] font-bold">الرئيسية</span></button>
+  <button onclick="switchTab('reports')" id="tab-reports" class="flex flex-col items-center py-1.5"><span class="text-xl">📊</span><span class="text-[11px] font-bold">التقارير</span></button>
+  <button onclick="switchTab('history')" id="tab-history" class="flex flex-col items-center py-1.5"><span class="text-xl">🧾</span><span class="text-[11px] font-bold">السجل</span></button>
+  <button onclick="switchTab('settings')" id="tab-settings" class="flex flex-col items-center py-1.5"><span class="text-xl">⚙️</span><span class="text-[11px] font-bold">الإعدادات</span></button>
+ </div>
+</nav>
+
+<!-- Expense modal (add / edit) -->
+<div id="expenseModal" class="hidden fixed inset-0 z-50 flex items-end justify-center bg-navy/60 backdrop-blur-sm">
+ <div class="bg-white w-full max-w-md rounded-t-3xl p-5 slide-up">
+  <div class="flex items-center justify-between mb-4">
+   <div class="flex items-center gap-3">
+    <div id="mIcon" class="w-12 h-12 rounded-2xl bg-navy flex items-center justify-center text-2xl"></div>
+    <div><h3 id="mTitle" class="text-lg font-black"></h3><span id="mBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full"></span></div>
+   </div>
+   <button onclick="closeModal('expenseModal')" class="w-9 h-9 bg-cream rounded-full text-navy/60" aria-label="إغلاق">✕</button>
+  </div>
+  <div class="space-y-3.5">
+   <div class="relative">
+    <label class="text-xs font-bold text-navy/70 block mb-1">المبلغ</label>
+    <input type="number" id="eAmt" step="any" min="0.01" inputmode="decimal" placeholder="0.00" class="w-full bg-cream border-2 border-navy/10 focus:border-turquoise rounded-2xl py-3 px-4 text-2xl font-black text-center focus:outline-none">
+   </div>
+   <div><label class="text-xs font-bold text-navy/70 block mb-1">ملاحظة (اختياري)</label>
+    <input type="text" id="eNote" maxlength="80" placeholder="مثال: فاتورة كهرباء" class="w-full bg-cream border border-navy/10 rounded-2xl py-2.5 px-3.5 text-sm font-semibold focus:outline-none focus:border-turquoise"></div>
+   <div><label class="text-xs font-bold text-navy/70 block mb-1">التاريخ (داخل الشهر المعروض)</label>
+    <input type="date" id="eDate" class="w-full bg-cream border border-navy/10 rounded-2xl py-2.5 px-3.5 text-sm font-semibold focus:outline-none focus:border-turquoise"></div>
+   <button onclick="saveExpense()" class="w-full bg-navy text-white font-black py-3.5 rounded-2xl text-base">حفظ العملية</button>
+  </div>
+ </div>
+</div>
+
+<div id="incomeModal" class="hidden fixed inset-0 z-50 flex items-end justify-center bg-navy/60 backdrop-blur-sm">
+ <div class="bg-white w-full max-w-md rounded-t-3xl p-5 slide-up space-y-4">
+  <div class="flex items-center justify-between"><h3 class="text-lg font-black">تعديل الدخل الشهري</h3>
+   <button onclick="closeModal('incomeModal')" class="w-9 h-9 bg-cream rounded-full text-navy/60" aria-label="إغلاق">✕</button></div>
+  <input type="number" id="incInput" step="any" min="0" inputmode="decimal" placeholder="مثال: 10000" class="w-full bg-cream border-2 border-navy/10 focus:border-turquoise rounded-2xl py-3 px-4 text-2xl font-black text-center focus:outline-none">
+  <button onclick="copyPrevIncome()" class="w-full bg-cream text-navy font-bold py-2.5 rounded-2xl text-sm">📋 نسخ دخل الشهر السابق</button>
+  <button onclick="saveIncome()" class="w-full bg-turquoise text-navy font-black py-3.5 rounded-2xl text-base">حفظ الدخل</button>
+ </div>
+</div>
+
+<div id="resetModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-navy/60 backdrop-blur-sm p-4">
+ <div class="bg-white w-full max-w-sm rounded-3xl p-5 text-center">
+  <div class="text-4xl mb-2">⚠️</div>
+  <h3 class="text-lg font-black mb-1">هل أنت متأكد؟</h3>
+  <p class="text-xs text-navy/60 mb-5">سيتم حذف كل مصروفات وادخار هذا الشهر نهائياً.</p>
+  <div class="grid grid-cols-2 gap-2.5">
+   <button onclick="closeModal('resetModal')" class="bg-cream font-bold py-2.5 rounded-2xl">إلغاء</button>
+   <button onclick="resetMonth()" class="bg-red-600 text-white font-bold py-2.5 rounded-2xl">نعم، احذف</button>
+  </div>
+ </div>
+</div>
+
+<div id="delModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-navy/60 backdrop-blur-sm p-4">
+ <div class="bg-white w-full max-w-sm rounded-3xl p-5 text-center">
+  <h3 class="text-lg font-black mb-4">حذف العملية؟</h3>
+  <div class="grid grid-cols-2 gap-2.5">
+   <button onclick="closeModal('delModal')" class="bg-cream font-bold py-2.5 rounded-2xl">إلغاء</button>
+   <button onclick="confirmDelete()" class="bg-red-600 text-white font-bold py-2.5 rounded-2xl">حذف</button>
+  </div>
+ </div>
+</div>
+
+<div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-[60] bg-navy text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-xl opacity-0 pointer-events-none transition-opacity duration-300 border border-turquoise/40"></div>
+
+<script>
+const GROUPS=[
+ {id:'fixed',title:'الثابت',color:'#ffb067',badge:'bg-peach text-navy',border:'border-peach',line:'bg-peach',amt:'text-peach',cats:[
+  {id:'rent',name:'إيجار',ic:'🏠'},{id:'bills',name:'فواتير',ic:'💡'},{id:'subscriptions',name:'اشتراكات',ic:'📺'}]},
+ {id:'essential',title:'الأساسي',color:'#38d9c0',badge:'bg-turquoise text-navy',border:'border-turquoise',line:'bg-turquoise',amt:'text-turquoise',cats:[
+  {id:'food',name:'أكل',ic:'🍲'},{id:'transport',name:'مواصلات',ic:'🚗'},{id:'health',name:'صحة',ic:'💊'}]},
+ {id:'life',title:'الحياة',color:'#6366f1',badge:'bg-peach text-navy',border:'border-peach',line:'bg-peach',amt:'text-peach',cats:[
+  {id:'cafe',name:'كافيه',ic:'☕'},{id:'outings',name:'خروجات',ic:'🎟️'},{id:'shopping',name:'تسوق',ic:'🛍️'}]},
+ {id:'savings',title:'الادخار',color:'#0ea5e9',badge:'bg-turquoise text-navy',border:'border-turquoise',line:'bg-turquoise',amt:'text-turquoise',cats:[
+  {id:'saving',name:'تحويش',ic:'🏺'},{id:'goals',name:'أهداف',ic:'🎯'},{id:'security',name:'أمان',ic:'🛡️'}]}
+];
+const MONTHS=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+const KEY='masrofat_app_data_v1';
+let view=new Date(); view.setDate(1);
+let tab='home',filter='all',selG=null,selC=null,editId=null,delId=null,chart=null;
+let data={currency:'ج.م',months:{}};
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2});
+const pad=n=>String(n).padStart(2,'0');
+const monthKey=(d=view)=>d.getFullYear()+'-'+pad(d.getMonth()+1);
+const localDate=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+function find(cid){for(const g of GROUPS){const c=g.cats.find(x=>x.id===cid);if(c)return{g,c}}return null}
+function md(){const k=monthKey();return data.months[k]||(data.months[k]={income:0,transactions:[]})}
+
+function load(){try{const s=localStorage.getItem(KEY);if(s){data=JSON.parse(s);data.months=data.months||{};data.currency=data.currency||'ج.م'}}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){toast('تعذر حفظ البيانات')}}
+
+function changeMonth(d){view=new Date(view.getFullYear(),view.getMonth()+d,1);refresh()}
+function toast(m){const t=$('toast');t.textContent=m;t.style.opacity=1;clearTimeout(t._t);t._t=setTimeout(()=>t.style.opacity=0,2400)}
+function openModal(id){$(id).classList.remove('hidden')}
+function closeModal(id){$(id).classList.add('hidden')}
+
+function totals(m){let exp=0,sav=0;m.transactions.forEach(t=>t.groupId==='savings'?sav+=+t.amount:exp+=+t.amount);return{exp,sav}}
+
+function renderDash(){
+ const m=md(),{exp,sav}=totals(m),spent=exp+sav,rem=m.income-spent;
+ $('monthLabel').textContent=MONTHS[view.getMonth()]+' '+view.getFullYear();
+ $('dIncome').textContent=fmt(m.income);$('dExp').textContent=fmt(exp);$('dSav').textContent=fmt(sav);
+ $('dRem').textContent=fmt(rem);$('dRem').className='font-black block '+(rem<0?'text-red-400':'text-white');
+ $('countBadge').textContent=m.transactions.length+' عملية';
+ const pct=m.income>0?Math.round(spent/m.income*100):0,bar=$('pBar'),st=$('pStatus'),al=$('alertBox');
+ bar.style.width=Math.min(pct,100)+'%';$('pPct').textContent=pct+'%';al.classList.add('hidden');
+ if(m.income<=0){bar.className='h-full rounded-full bg-white/30';st.textContent='أضف دخلك الشهري للبدء';st.className='text-white/60'}
+ else if(pct>=100){bar.className='h-full rounded-full bg-red-500';st.textContent='تجاوزت الميزانية!';st.className='text-red-400';al.textContent='⚠️ المصروفات تجاوزت الدخل بمبلغ '+fmt(Math.abs(rem))+' '+data.currency;al.classList.remove('hidden')}
+ else if(pct>=80){bar.className='h-full rounded-full bg-peach';st.textContent='اقتربت من الحد الأقصى';st.className='text-peach';al.textContent='💡 استهلكت '+pct+'% من دخلك، المتبقي '+fmt(rem)+' '+data.currency;al.classList.remove('hidden')}
+ else{bar.className='h-full rounded-full bg-turquoise';st.textContent='استهلاك الميزانية في الأمان';st.className='text-turquoise'}
+ document.querySelectorAll('.cur').forEach(e=>e.textContent=data.currency);
+}
+
+function renderCats(){
+ const tot={};md().transactions.forEach(t=>tot[t.categoryId]=(tot[t.categoryId]||0)+ +t.amount);
+ $('cats').innerHTML=GROUPS.map(g=>`
+ <div class="bg-navy rounded-3xl p-3 shadow-lg border-t-2 ${g.border} flex items-center gap-2.5">
+  <div class="flex items-center gap-2 shrink-0">
+   <div class="${g.badge} font-black text-xs py-2 px-3 rounded-2xl min-w-[68px] text-center">${g.title}</div>
+   <div class="w-[2px] h-14 ${g.line} opacity-60 rounded-full"></div>
+  </div>
+  <div class="grid grid-cols-3 gap-1.5 flex-1">
+  ${g.cats.map(c=>`<button onclick="openExpense('${g.id}','${c.id}')" class="cat-btn flex flex-col items-center py-2 px-1 rounded-2xl">
+    <span class="text-3xl mb-1">${c.ic}</span><span class="text-white text-xs font-bold">${c.name}</span>
+    ${tot[c.id]?`<span class="mt-1 text-[10px] font-black px-1.5 py-0.5 rounded-full bg-white/10 ${g.amt}">${fmt(tot[c.id])}</span>`:`<span class="mt-1 text-[10px] text-white/30">+</span>`}
+  </button>`).join('')}
+  </div>
+ </div>`).join('');
+}
+
+function renderReports(){
+ const m=md(),gt={fixed:0,essential:0,life:0,savings:0},ct={};
+ m.transactions.forEach(t=>{gt[t.groupId]=(gt[t.groupId]||0)+ +t.amount;ct[t.categoryId]=(ct[t.categoryId]||0)+ +t.amount});
+ const all=Object.values(gt).reduce((a,b)=>a+b,0);
+ $('breakdown').innerHTML=GROUPS.map(g=>{const v=gt[g.id]||0,p=all?Math.round(v/all*100):0;
+  return `<div class="bg-cream rounded-2xl p-3"><div class="flex justify-between mb-1"><span class="text-xs font-black flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:${g.color}"></span>${g.title}</span><span class="text-[11px] font-bold text-navy/60">${p}%</span></div><span class="font-black">${fmt(v)} <small class="text-[10px] text-navy/50">${esc(data.currency)}</small></span></div>`}).join('');
+ let top=null,tv=0;
+ for(const[cid,v]of Object.entries(ct)){const i=find(cid);if(i&&i.g.id!=='savings'&&v>tv){tv=v;top=i}}
+ $('topName').textContent=top?top.c.name:'لا توجد مصروفات بعد';
+ $('topSub').textContent=top?'ضمن قسم '+top.g.title:'سجّل مصروفاتك لترى التحليل';
+ $('topAmt').textContent=fmt(tv);
+ if(chart)chart.destroy();
+ const has=all>0;
+ chart=new Chart($('chart').getContext('2d'),{type:'doughnut',data:{labels:has?GROUPS.map(g=>g.title):['لا توجد بيانات'],datasets:[{data:has?GROUPS.map(g=>gt[g.id]||0):[1],backgroundColor:has?GROUPS.map(g=>g.color):['#e2e8f0'],borderWidth:3,borderColor:'#fff'}]},
+  options:{cutout:'66%',plugins:{legend:{display:false},tooltip:{enabled:has,rtl:true,callbacks:{label:c=>' '+fmt(c.raw)+' '+data.currency+' ('+Math.round(c.raw/all*100)+'%)'}}}}});
+}
+
+function renderPills(){
+ const f=[['all','الكل'],...GROUPS.map(g=>[g.id,g.title])];
+ $('pills').innerHTML=f.map(([id,n])=>`<button onclick="setFilter('${id}')" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap ${id===filter?'bg-navy text-white':'bg-cream text-navy'}">${n}</button>`).join('');
+}
+function setFilter(f){filter=f;renderPills();renderHistory()}
+
+function renderHistory(){
+ const q=$('search').value.trim().toLowerCase();
+ let items=[...md().transactions].sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+ if(filter!=='all')items=items.filter(t=>t.groupId===filter);
+ if(q)items=items.filter(t=>{const i=find(t.categoryId);return(i?i.c.name:'').toLowerCase().includes(q)||(t.note||'').toLowerCase().includes(q)});
+ if(!items.length){$('history').innerHTML='<div class="bg-white rounded-3xl p-8 text-center text-sm font-bold text-navy/50">لا توجد معاملات مطابقة</div>';return}
+ $('history').innerHTML=items.map(t=>{const i=find(t.categoryId);
+  return `<div class="bg-white rounded-2xl p-3 shadow-sm flex items-center justify-between gap-2">
+   <div class="flex items-center gap-3 min-w-0">
+    <div class="w-11 h-11 rounded-2xl bg-navy flex items-center justify-center shrink-0 text-xl">${i?i.c.ic:''}</div>
+    <div class="min-w-0">
+     <div class="flex items-center gap-1.5"><span class="font-black text-sm truncate">${i?i.c.name:''}</span>
+      <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md" style="background:${i?i.g.color:'#38d9c0'}40">${i?i.g.title:''}</span></div>
+     <p class="text-xs text-navy/60 truncate">${esc(t.note)||'بدون ملاحظة'}</p>
+     <span class="text-[10px] font-semibold text-navy/40">${esc(t.date)}</span>
+    </div></div>
+   <div class="flex items-center gap-1 shrink-0">
+    <div><span class="font-black text-sm block">${fmt(t.amount)}</span><span class="text-[10px] font-bold text-navy/40">${esc(data.currency)}</span></div>
+    <button onclick="editExpense(${t.id})" class="p-2 rounded-xl" aria-label="تعديل">✏️</button>
+    <button onclick="askDelete(${t.id})" class="p-2 rounded-xl" aria-label="حذف">🗑️</button>
+   </div></div>`}).join('');
+}
+
+function refresh(){renderDash();renderCats();if(tab==='reports')renderReports();if(tab==='history')renderHistory()}
+
+function switchTab(t){
+ tab=t;
+ ['home','reports','history','settings'].forEach(x=>{
+  $('view-'+x).classList.toggle('hidden',x!==t);
+  const b=$('tab-'+x);b.classList.toggle('text-turquoise',x===t);b.classList.toggle('text-white/60',x!==t);
+ });
+ if(t==='reports')renderReports();
+ if(t==='history'){renderPills();renderHistory()}
+}
+
+function dateBounds(){
+ const first=new Date(view.getFullYear(),view.getMonth(),1),last=new Date(view.getFullYear(),view.getMonth()+1,0);
+ $('eDate').min=localDate(first);$('eDate').max=localDate(last);
+ return{first,last};
+}
+function openExpense(gid,cid){
+ editId=null;selG=GROUPS.find(g=>g.id===gid);selC=selG.cats.find(c=>c.id===cid);
+ fillModal();$('eAmt').value='';$('eNote').value='';
+ const{first}=dateBounds(),now=new Date();
+ $('eDate').value=monthKey(now)===monthKey()?localDate(now):localDate(first);
+ openModal('expenseModal');setTimeout(()=>$('eAmt').focus(),100);
+}
+function editExpense(id){
+ const t=md().transactions.find(x=>x.id===id);if(!t)return;
+ const i=find(t.categoryId);selG=i.g;selC=i.c;editId=id;fillModal();dateBounds();
+ $('eAmt').value=t.amount;$('eNote').value=t.note||'';$('eDate').value=t.date;
+ openModal('expenseModal');
+}
+function fillModal(){
+ $('mIcon').textContent=selC.ic;$('mTitle').textContent=(editId?'تعديل: ':'')+selC.name;
+ const b=$('mBadge');b.textContent=selG.title;b.className='text-xs font-bold px-2.5 py-0.5 rounded-full '+selG.badge;
+}
+function saveExpense(){
+ const amount=parseFloat($('eAmt').value),note=$('eNote').value.trim(),date=$('eDate').value;
+ if(!(amount>0)){toast('اكتب مبلغ صحيح');return}
+ if(!date||date<$('eDate').min||date>$('eDate').max){toast('اختر تاريخ داخل الشهر المعروض');return}
+ const m=md();
+ if(editId){const t=m.transactions.find(x=>x.id===editId);Object.assign(t,{amount,note,date})}
+ else m.transactions.push({id:Date.now(),groupId:selG.id,categoryId:selC.id,amount,note,date});
+ save();closeModal('expenseModal');refresh();
+ toast(editId?'تم تعديل العملية':'تم إضافة '+fmt(amount)+' '+data.currency+' في ('+selC.name+')');
+}
+function askDelete(id){delId=id;openModal('delModal')}
+function confirmDelete(){const m=md();m.transactions=m.transactions.filter(t=>t.id!==delId);save();closeModal('delModal');refresh();toast('تم حذف العملية')}
+
+function fillIncome(){const v=md().income;$('incInput').value=v>0?v:'';setTimeout(()=>$('incInput').focus(),100)}
+function saveIncome(){md().income=Math.max(0,parseFloat($('incInput').value)||0);save();closeModal('incomeModal');refresh();toast('تم تحديث الدخل')}
+function copyPrevIncome(){
+ const p=data.months[monthKey(new Date(view.getFullYear(),view.getMonth()-1,1))];
+ if(p&&p.income>0)$('incInput').value=p.income;else toast('لا يوجد دخل للشهر السابق');
+}
+function resetMonth(){data.months[monthKey()]={income:0,transactions:[]};save();closeModal('resetModal');refresh();toast('تم تصفير الشهر')}
+function setCurrency(c){data.currency=c;save();refresh()}
+
+async function exportCSV(){
+ const m=md();if(!m.transactions.length){toast('لا توجد بيانات لتصديرها');return}
+ const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+ let csv='\uFEFF'+['التاريخ','القسم','الفئة','المبلغ','العملة','ملاحظة'].map(q).join(',')+'\r\n';
+ m.transactions.forEach(t=>{const i=find(t.categoryId);csv+=[t.date,i?i.g.title:t.groupId,i?i.c.name:t.categoryId,t.amount,data.currency,t.note].map(q).join(',')+'\r\n'});
+ const name='masrofat_'+monthKey()+'.csv',cap=window.Capacitor;
+ if(cap&&cap.isNativePlatform&&cap.isNativePlatform()){
+  try{const{Filesystem,Share}=cap.Plugins;
+   const r=await Filesystem.writeFile({path:name,data:csv,directory:'CACHE',encoding:'utf8'});
+   await Share.share({title:name,url:r.uri});}catch(e){toast('تعذر التصدير')}
+  return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+ a.download=name;document.body.appendChild(a);a.click();a.remove();toast('تم تصدير الملف');
+}
+
+load();$('currSel').value=data.currency;switchTab('home');refresh();
+</script>
+</body>
+</html>
